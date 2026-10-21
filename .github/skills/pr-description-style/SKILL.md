@@ -15,12 +15,29 @@ Keep the repo's PR template intact, but remove AI tells, puffery, unnecessary li
 
 1. Read the target repo's PR template and local instructions first if they exist.
 2. Identify the real reason the PR exists: bug, issue, incident, rollout need, followup, or workflow problem.
-3. Put the most important links near the top when they help orient the reviewer: issue, predecessor PR, sibling PR, Sentry, demo, or docs. When Sentry is relevant, link directly to the issue instead of mentioning only its slug.
-4. Map the writeup onto the repo's actual section headings instead of replacing them with your own preferred structure.
-5. Make the description self-contained so a reviewer reading only the PR body can understand what changed, why now, what is out of scope, and any important caveats.
-6. Run the result through `asd-ste100-skill` to remove ambiguity without compressing explanations into jargon. Preserve domain terms, facts, conditions, scope qualifiers, and required template text.
-7. Run the result through `unslop` to remove filler without adding flourish or deleting required template sections or HTML comments.
-8. Apply the reader and wording check below after both skills. Rewrite unexplained internal labels and compressed phrases before returning the description.
+3. Trace the affected execution paths before and after the change. Apply the performance and traffic assessment below, including when the diff adds no requests.
+4. Put the most important links near the top when they help orient the reviewer: issue, predecessor PR, sibling PR, Sentry, demo, or docs. When Sentry is relevant, link directly to the issue instead of mentioning only its slug.
+5. Map the writeup onto the repo's actual section headings instead of replacing them with your own preferred structure.
+6. Make the description self-contained so a reviewer reading only the PR body can understand what changed, why now, what is out of scope, and any important caveats. Put material performance, traffic, and capacity risks beside the rationale and trade-offs, not in an optional footer.
+7. Run the result through `asd-ste100-skill` to remove ambiguity without compressing explanations into jargon. Preserve domain terms, facts, conditions, scope qualifiers, and required template text.
+8. Run the result through `unslop` to remove filler without adding flourish or deleting required template sections or HTML comments.
+9. Apply the reader and wording check below after both skills. Rewrite unexplained internal labels and compressed phrases before returning the description.
+
+## Performance and traffic assessment
+
+Assess performance as part of every description. Keep the writeup proportional to the change. Use concise statements that explain the mechanism, not a mandatory section or checklist in the PR body. Omit performance boilerplate for documentation-only changes.
+
+- Trace what triggers the work, how often it runs, and which users and routes it affects. Include shared middleware, loops, polling, retries, and fan-out that multiply the work.
+- Compare network calls and database reads and writes before and after, per relevant unit: document load, RPC, item, or user action. Distinguish new operations from existing operations that move elsewhere. Support claims of unchanged counts or execution order with code paths or other evidence.
+- Assess blocking dependencies and the critical path separately from operation counts. Identify local computation, new waits, lost parallelism, repeated work, and tail-latency risks. No new requests does not mean zero latency. Separate per-request latency from end-to-end user-visible latency. Do not add parallel durations or percentile values as if they describe sequential work.
+- Check the actual cache or deduplication lifetime and sharing scope: one operation, one request, one process, or multiple requests. A request-local cache does not eliminate work across requests or prove zero latency. Where relevant, explain freshness requirements, invalidation, and isolation between users. Keep authoritative authorization checks independent of UI freshness.
+- Ground traffic and capacity estimates in observed traffic and operation counts when evidence permits. Otherwise, give the before/after counts or a formula and identify the missing evidence. Separate measurements, estimates and their assumptions, and unknowns. Never invent numbers or call an impact "negligible" without evidence.
+- Keep scope boundaries explicit. Explain which work this PR performs and which work a companion backend PR performs. Do not turn "no additional frontend fetch" into a claim of no backend cost or no end-to-end latency.
+- Use a compact before/after sequence or timing diagram when call placement or concurrency makes the trade-off clearer. State the material consequence beside the rationale, including when existing payloads avoid a new lookup.
+
+For example, when the code supports each claim:
+
+> Reuses the document loader's existing context fetch. Adds no fetch to standalone server functions and preserves parallel loader execution. Browser eligibility updates on full page loads. Backend eligibility computation belongs to the companion PR.
 
 ## Reader and wording
 
@@ -38,6 +55,8 @@ Keep the repo's PR template intact, but remove AI tells, puffery, unnecessary li
 | "external-context guard" | "the check that prevents switching models when the conversation includes tool results" |
 
 Required final check: inspect every hyphenated phrase and internal label after all other editing passes. Rewrite anything a reviewer would need the author to explain. Check that the description explains the behavior before naming its implementation. Do not shorten the result if that would restore the ambiguity or remove a condition.
+
+Check performance claims against the affected code paths and available measurements. Confirm the relevant units, triggering scope, counts, ordering, critical path, cache boundaries, and companion PR scope. Keep material risks near the rationale. Distinguish evidence from assumptions and unknowns; remove unsupported claims of unchanged work, negligible impact, or zero latency. Do not add boilerplate when no runtime behavior changes.
 
 ## Core style
 
@@ -122,6 +141,7 @@ Fixes / Part of / Followup to <important link>
 Short paragraph explaining the current behavior and why it needs to change.
 
 Short paragraph or short list explaining what this PR changes and any important scope limits.
+Include material performance and traffic consequences with the rationale and trade-offs, when relevant.
 
 Optional:
 - demo link
